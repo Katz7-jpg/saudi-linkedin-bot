@@ -1,0 +1,125 @@
+# =============================================================================
+# Saudi LinkedIn Bot - Daily Run Workflow (SINGLE DAILY EXECUTION)
+# =============================================================================
+# 
+# IMPORTANT: This workflow executes ALL actions in ONE controlled session.
+# - Runs once per day at 8:00 UTC
+# - Includes lead discovery, scoring, engagement in single cycle
+# - Uses human-like behavior with delays
+# - Enforces strict rate limits
+# =============================================================================
+
+name: Daily LinkedIn Bot Run
+
+on:
+  schedule:
+    # Run once per day at 8:00 UTC
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+    # Allow manual trigger for testing
+
+# Prevent overlapping runs
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: '3.11'
+  # Strict daily limits for safety
+  MAX_CONNECTIONS: 15
+  MAX_MESSAGES: 8
+  MAX_LIKES: 3
+  MAX_COMMENTS: 1
+
+jobs:
+  # =============================================================================
+  # Single Daily Execution - All actions in one session
+  # =============================================================================
+  daily-cycle:
+    name: Daily Engagement Cycle
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            saudi-linkedin-bot
+            core
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          pip install requests python-dotenv
+
+      - name: Verify credentials
+        run: |
+          if [ -z "$LINKEDIN_EMAIL" ] || [ -z "$LINKEDIN_PASSWORD" ]; then
+            echo "WARNING: LinkedIn credentials not set!"
+            echo "Set LINKEDIN_EMAIL and LINKEDIN_PASSWORD as GitHub secrets."
+          else
+            echo "Credentials verified"
+          fi
+        env:
+          LINKEDIN_EMAIL: ${{ secrets.LINKEDIN_EMAIL }}
+          LINKEDIN_PASSWORD: ${{ secrets.LINKEDIN_PASSWORD }}
+
+      - name: Run Full Daily Cycle
+        id: cycle
+        env:
+          LINKEDIN_EMAIL: ${{ secrets.LINKEDIN_EMAIL }}
+          LINKEDIN_PASSWORD: ${{ secrets.LINKEDIN_PASSWORD }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Use simulation for safety unless explicitly disabled
+          SIMULATION_MODE: ${{ vars.SIMULATION_MODE || 'true' }}
+        run: |
+          echo "Starting daily engagement cycle..."
+          echo "========================================="
+          
+          # Run the full cycle (discovers, scores, engages in one session)
+          python saudi-linkedin-bot/main.py --mode full --limit 15
+          
+          # Note: The bot's internal gating system enforces:
+          # - Single daily run limit
+          # - Strict rate limits
+          # - Human-like delays
+          # - Anomaly detection
+          
+          echo "========================================="
+          echo "Daily cycle completed"
+
+      - name: Generate Daily Summary
+        if: always()
+        run: |
+          echo "## Daily Run Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Execution Details" >> $GITHUB_STEP_SUMMARY
+          echo "- **Status**: ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Time**: $(date -u +%Y-%m-%dT%H:%MZ)" >> $GITHUB_STEP_SUMMARY
+          echo "- **Mode**: Simulation (${{ vars.SIMULATION_MODE || 'true' }})" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Rate Limits Applied" >> $GITHUB_STEP_SUMMARY
+          echo "- Connections: ${{ env.MAX_CONNECTIONS }} per day" >> $GITHUB_STEP_SUMMARY
+          echo "- Messages: ${{ env.MAX_MESSAGES }} per day" >> $GITHUB_STEP_SUMMARY
+          echo "- Likes: ${{ env.MAX_LIKES }} per day" >> $GITHUB_STEP_SUMMARY
+          echo "- Comments: ${{ env.MAX_COMMENTS }} per 3 days" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Safety Features" >> $GITHUB_STEP_SUMMARY
+          echo "✅ Single daily run enforcement" >> $GITHUB_STEP_SUMMARY
+          echo "✅ Human-like behavior simulation" >> $GITHUB_STEP_SUMMARY
+          echo "✅ Anomaly detection with auto-shutdown" >> $GITHUB_STEP_SUMMARY
+          echo "✅ Lead score tier validation" >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload Cycle Data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-cycle-results
+          path: |
+            saudi-linkedin-bot/data/*.json
+          retention-days: 7
