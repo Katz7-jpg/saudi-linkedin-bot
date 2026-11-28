@@ -42,11 +42,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            saudi-linkedin-bot
-            core
-          sparse-checkout-cone-mode: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -82,7 +77,7 @@ jobs:
           echo "========================================="
           
           # Run the full cycle (discovers, scores, engages in one session)
-          python saudi-linkedin-bot/main.py --mode full --limit 15
+          python main.py --mode full --limit 15
           
           # Note: The bot's internal gating system enforces:
           # - Single daily run limit
@@ -121,5 +116,5 @@ jobs:
         with:
           name: daily-cycle-results
           path: |
-            saudi-linkedin-bot/data/*.json
+            data/*.json
           retention-days: 7

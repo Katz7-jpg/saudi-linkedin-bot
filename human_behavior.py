@@ -451,7 +451,7 @@ class RateLimitTracker:
             True if action is allowed
         """
         if action_type not in self._action_history:
-            return False
+            return True
 
         now = datetime.utcnow()
         history = self._action_history[action_type]

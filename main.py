@@ -278,7 +278,7 @@ class ExecutionGatingSystem:
         if self._last_action_date is None or today > self._last_action_date:
             self._daily_action_count = 0
             self._recent_actions.clear()
-            self._last_action_date = datetime.utcnow()
+            self._last_action_date = today
             logger.info("Daily counters reset")
     
     def can_run_daily(self) -> bool:
@@ -292,8 +292,8 @@ class ExecutionGatingSystem:
         
         if self._last_run_date is None or today > self._last_run_date:
             self._runs_today = 0
-            self._last_run_date = datetime.utcnow()
-        
+            self._last_run_date = today
+
         # Only allow one run per day
         if self._runs_today > 0:
             logger.warning("Daily run already executed today")
@@ -529,7 +529,12 @@ class SaudiLinkedInBot:
         logger.info(f"Searching for leads: keywords={keywords}, industries={industries}")
         
         # Use defaults if not specified
-        keywords = keywords or list(TIER_S_SECTORS.keys())[:5] + list(TIER_A_SECTORS.keys())[:3]
+        keywords = keywords or [
+            keyword
+            for sectors in (TIER_S_SECTORS, TIER_A_SECTORS)
+            for sector in list(sectors.values())[:5]
+            for keyword in sector.keywords[:3]
+        ]
         industries = industries or TARGET_INDUSTRIES
         locations = locations or TARGET_REGIONS
         
@@ -840,6 +845,10 @@ class SaudiLinkedInBot:
                 "status": "skipped",
                 "reason": "Daily run limit reached",
                 "cycle_start": datetime.utcnow().isoformat(),
+                "discovered": {},
+                "processed": {},
+                "posts_engaged": {},
+                "statistics": self.data_store.get_statistics(),
             }
         
         # First-Run Handshake: Check for pending verification before starting
@@ -861,6 +870,10 @@ class SaudiLinkedInBot:
                 "status": "blocked",
                 "reason": self.gating_system.get_status().get("anomaly_reason", "Unknown"),
                 "cycle_start": datetime.utcnow().isoformat(),
+                "discovered": {},
+                "processed": {},
+                "posts_engaged": {},
+                "statistics": self.data_store.get_statistics(),
             }
         
         # Start human behavior session
