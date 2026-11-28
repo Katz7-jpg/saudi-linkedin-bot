@@ -14,7 +14,8 @@ from datetime import datetime
 import re
 import logging
 
-from lead_scoring import Lead, LeadRecord
+from lead_scoring import Lead
+from data_store import LeadRecord
 from contractor_mapper import ContractorMapper, LeadContractorMapping
 
 logger = logging.getLogger(__name__)
@@ -257,7 +258,7 @@ class SkillIntelligenceReport:
     intelligence_insights: List[str] = field(default_factory=list)
     
     # Recommendations
-    engagement_priority: str  # "immediate", "high", "standard", "monitor"
+    engagement_priority: str = "standard"
     recommended_approach: str = ""
     
     # Metadata

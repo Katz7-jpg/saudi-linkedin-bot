@@ -23,5 +23,6 @@ build/
 
 # Data (optional - may contain sensitive info)
 data/*.json
+data/*.md
 data/sessions/
 !data/.gitkeep

@@ -16,8 +16,8 @@ from pathlib import Path
 import json
 import logging
 
-from lead_scoring import Lead, LeadRecord, get_tier_statistics
-from data_store import DataStore
+from lead_scoring import Lead, get_tier_statistics
+from data_store import DataStore, LeadRecord
 from contractor_mapper import ContractorMapper, LeadContractorMapping, get_layer_description
 from skill_integration import (
     SkillIntegration,

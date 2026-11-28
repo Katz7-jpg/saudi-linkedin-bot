@@ -14,8 +14,8 @@ from typing import Dict, List, Optional, Set, Tuple
 from datetime import datetime
 import re
 
-from lead_scoring import Lead, LeadRecord
-from data_store import DataStore
+from lead_scoring import Lead
+from data_store import DataStore, LeadRecord
 
 
 # ============================================================================

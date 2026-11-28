@@ -14,6 +14,7 @@ CRITICAL: Includes execution gating and fail-safe system.
 import sys
 import logging
 import argparse
+from pathlib import Path
 from typing import List, Dict, Optional
 from datetime import datetime, timedelta
 from dataclasses import dataclass
@@ -44,6 +45,7 @@ from sector_priorities import TIER_S_SECTORS, TIER_A_SECTORS, TIER_B_SECTORS
 from messaging import MessageGenerator, CommentGenerator, MessageQueue
 from engagement import EngagementEngine, EngagementLimits, EngagementAction, EngagementFilter
 from data_store import DataStore, LeadRecord, get_datastore
+from reports import get_report_generator
 from human_behavior import HumanBehaviorEngine, RateLimitTracker
 
 
@@ -994,7 +996,7 @@ def main():
     )
     parser.add_argument(
         "--mode",
-        choices=["discover", "process", "posts", "full", "status"],
+        choices=["discover", "process", "posts", "full", "status", "report"],
         default="full",
         help="Operation mode",
     )
@@ -1052,6 +1054,23 @@ def main():
             print(f"Total leads in DB: {results['statistics'].get('total_leads', 0)}")
             print(f"Duration: {results.get('duration_seconds', 0):.2f}s")
         
+        elif args.mode == "report":
+            report_generator = get_report_generator(bot.data_store)
+            report = report_generator.generate_report(limit=args.limit)
+            json_path = Path("data/weekly_report.json")
+            markdown_path = Path("data/weekly_report.md")
+            json_path.parent.mkdir(parents=True, exist_ok=True)
+            report_generator.export_report(report, json_path, "json")
+            report_generator.export_report(report, markdown_path, "markdown")
+            print("\n" + "=" * 60)
+            print("WEEKLY REPORT")
+            print("=" * 60)
+            print(f"Report ID: {report.report_id}")
+            print(f"Leads analyzed: {report.total_leads_analyzed}")
+            print(f"High-priority leads: {len(report.high_priority_leads)}")
+            print(f"JSON: {json_path}")
+            print(f"Markdown: {markdown_path}")
+
         elif args.mode == "status":
             status = bot.get_status()
             print("\n" + "=" * 60)
